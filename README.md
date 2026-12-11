@@ -8,28 +8,33 @@ seleccionadas con base en las [proyecciones provinciales del INEI](https://www.i
 para 2020. Si el nombre de la ciudad de referencia difiere, se muestra junto a la
 provincia (p. ej., «Coronel Portillo (Pucallpa)»).
 
-## Estado de implementación
+## MVP y especificaciones
 
-Release 1 se implementa por fases según `specs/release-1/tasks.md`.
+Los antiguos Releases 1 y 2 forman un solo MVP, con las funcionalidades numeradas
+directamente en [`specs/`](specs/). Se puede buscar por palabras
+clave y filtros, abrir el detalle y contactar sin cuenta. Los anunciantes pueden registrarse,
+guardar borradores por pantallas, manejar contactos, editar avisos propios y retirar
+publicaciones vigentes.
 
-- Fase 1: configuración de frontend y backend — completada.
-- Fase 2: PostgreSQL, migraciones, catálogos y datos demo — completada.
-- Fase 3: registro, autenticación, sesiones y panel privado — completada.
-- Acceso con Google opcional para registro e inicio de sesión.
-- Fase 4: publicación inmediata y listado propio de anuncios — completada.
-- Fase 5: búsqueda pública, filtros y paginación — completada.
-- Fase 6: detalle público y contacto — completada.
-- Fase 7: integración E2E y gate de release — completada.
-- [HU-04.1](specs/release-2/hu-04-pagos/comprobantes/spec.md): QR ficticio, envío de
-  comprobante de prueba y estado «En revisión» — implementada.
-- [HU-11](specs/release-2/hu-11-validacion-pagos/spec.md): bandeja privada, revisión manual
-  y publicación tras la aprobación — implementada en local.
-- Mejora HU-07: vencimiento automático después de 15 días — implementada.
-- Gestión ampliada: edición de publicados y retiro voluntario — implementada.
-- [Backlog del Release 2](specs/release-2/backlog/spec.md): búsqueda por palabras clave,
-  WhatsApp, ayuda de contraseña y progreso del formulario con guardado manual.
+- [Especificación general e índice de funcionalidades](docs/mvp/spec.md): historias, requisitos y aceptación.
+- [Plan](docs/mvp/plan.md) y [tareas](docs/mvp/tasks.md):
+  diseño técnico, alcance implementado y trabajo pendiente.
+- [Guía de validación](docs/mvp/quickstart.md) y
+  [documentación histórica](docs/mvp/referencias/README.md).
 
-La publicación requiere aprobación de una cuenta revisora. El cobro real queda pendiente.
+La especificación se mantiene como documento vivo: los cambios de comportamiento se
+reflejan primero en `spec.md` y después en el plan y las tareas.
+
+Guardar un borrador no publica el anuncio. La cuenta revisora debe aprobar el comprobante
+para publicar e iniciar los 15 días de vigencia. La revisión funciona con un QR ficticio
+y comprobantes de prueba; el cobro real queda pendiente.
+
+En un checkout nuevo, selecciona la funcionalidad que vas a usar con Spec Kit. Por ejemplo:
+
+```powershell
+$env:SPECIFY_FEATURE_DIRECTORY = 'specs/004-pagos-publicacion'
+.\.specify\scripts\powershell\check-prerequisites.ps1 -Json -RequireSpec -RequireTasks -IncludeTasks
+```
 
 ## Requisitos locales
 
@@ -151,7 +156,7 @@ ni eliminar. Solo el propietario y las cuentas revisoras pueden abrir el comprob
 En **Revisar pagos** se coteja el abono y se aprueba o rechaza el envío. Tras un rechazo,
 el anunciante puede corregirlo conservando el intento anterior. La simulación histórica
 se usa únicamente en pruebas de regresión. Para configurar una cuenta revisora, consulta
-la [guía de validación local](specs/release-2/hu-11-validacion-pagos/quickstart.md).
+la [guía de validación local de pagos](specs/010-validacion-pagos/quickstart.md).
 
 Los anuncios que ya eran públicos conservan su fecha y visibilidad. La vigencia de
 las publicaciones de anunciantes es de 360 horas desde `published_at`.
@@ -269,7 +274,7 @@ entra con tu contraseña y elige **Vincular Google** en **Mi perfil**. Google
 solo comparte la identidad y el correo. El secreto se configura únicamente
 en el backend.
 
-## Gate de Release 1
+## Gate del MVP
 
 Con PostgreSQL local iniciado, el gate reproducible es:
 
@@ -287,9 +292,9 @@ npm audit --omit=dev
 npm run test:e2e
 ```
 
-Los anuncios nuevos quedan como `ADVERTISER/DRAFT` incluso después de enviar un
-comprobante de prueba. Los datos sembrados `DEMO/PUBLIC` y las publicaciones
-históricas conservan su visibilidad.
+Los anuncios nuevos quedan como `ADVERTISER/DRAFT` hasta que se apruebe su
+comprobante. Los datos sembrados `DEMO/PUBLIC` y las publicaciones históricas
+conservan su visibilidad según las reglas de vigencia.
 
 `npm audit --omit=dev` no reporta vulnerabilidades en dependencias de
 producción. La auditoría completa incluye actualmente un aviso alto transitivo

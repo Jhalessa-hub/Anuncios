@@ -1,0 +1,10 @@
+# Decisiones: MVP de AnunciosYa
+
+| Decisión consolidada | Motivo y alternativa descartada | Evidencia histórica |
+| --- | --- | --- |
+| Guardar primero un borrador; publicar solo al aprobar el comprobante. | Evita visibilidad temprana y permite revisión. La publicación inmediata de HU-02 y la activación por confirmación simulada de HU-04 ya no son vías de uso normal. | [Plan inicial](referencias/mvp-inicial/plan.md), [simulación](../../specs/004-pagos-publicacion/research.md), [revisión](../../specs/010-validacion-pagos/research.md) |
+| Usar un QR ficticio para probar el MVP y diferir el QR comercial. | Permite practicar el flujo sin transferencias. La aprobación local verifica el proceso de la aplicación y no representa una integración bancaria. | [Comprobantes](../../specs/004-pagos-publicacion/comprobantes/research.md), [HU-11](../../specs/010-validacion-pagos/plan.md) |
+| Persistir la fecha límite y derivar la condición de vencido al consultar. | Aplica el umbral exacto en búsqueda y detalle sin un proceso periódico y conserva el historial privado. | [HU-07](../../specs/006-vencimiento-anuncios/research.md) |
+| Editar publicaciones sin cambiar su vigencia; distinguir retirar y eliminar. | El propietario puede corregir contenido sin renovar la visibilidad. Retirar preserva el historial; eliminar se limita a borradores elegibles y exige confirmación. | [HU-08](../../specs/007-edicion-anuncios/research.md), [HU-09](../../specs/008-eliminacion-retiro/research.md) |
+| Separar contactos del perfil, correo de acceso y contacto publicado. | Permite reutilizar datos elegidos sin publicar los datos privados de la cuenta ni modificar anuncios existentes. | [HU-10](../../specs/009-perfil-contactos/research.md), [contactos guardados](../../specs/009-perfil-contactos/spec.md#hu-101--contactos-guardados-para-anuncios) |
+| Mantener el catálogo anónimo. | Buscar y contactar no exige alta ni pago; los filtros no amplían la visibilidad. | [HU-03](../../specs/003-busqueda-publica/spec.md), [HU-06](../../specs/005-detalle-contacto/spec.md), [mejoras](referencias/backlog/spec.md) |

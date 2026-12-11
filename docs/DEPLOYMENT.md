@@ -1,8 +1,103 @@
-# Despliegue gratuito de AnunciosYa
+# Despliegue de AnunciosYa
 
 El repositorio admite el despliegue existente con React en Vercel y FastAPI en
 Render, o un servicio único en Render mediante `render.yaml`. Ambos usan
 PostgreSQL en Supabase.
+
+## Arquitectura recomendada: Cloudflare Pages, Render y Supabase
+
+Para publicar el frontend en Cloudflare y conservar las cookies de sesión y CSRF
+de primera parte, Pages debe reenviar `/api/*` al backend. La Function
+`frontend/functions/api/[[path]].ts` hace ese proxy y preserva los métodos,
+cuerpos, encabezados, cookies y redirecciones OAuth. El navegador sigue usando
+`/api/v1`; no se configura una URL de API pública en el frontend ni se necesitan
+reglas CORS para las llamadas del navegador.
+
+```text
+Navegador → Cloudflare Pages (/ y /api/*)
+                         └─ /api/* → Render (FastAPI) → Supabase (PostgreSQL)
+```
+
+### Cloudflare Pages
+
+Al crear el proyecto Pages desde el repositorio, configurar:
+
+- **Root directory:** `frontend`
+- **Build command:** `npm run build`
+- **Build output directory:** `dist`
+- **Variable de entorno de Functions:** `ANUNCIOSYA_API_ORIGIN`, con el origen
+  HTTPS del servicio API de Render, sin ruta; por ejemplo,
+  `https://anunciosya-api.onrender.com`.
+
+La aplicación ya usa `/api/v1` en builds de producción. No establecer
+`VITE_API_BASE_URL` a un host distinto. La Function devuelve `503` si falta el
+origen o no es una URL HTTPS válida.
+
+### Render: servicio API
+
+Crear un Blueprint desde `render-api.yaml` (en el panel de Render, especificar
+ese archivo como ruta del Blueprint). Este recurso usa `backend/Dockerfile`, no
+el `Dockerfile` de la raíz, que compila y sirve el frontend junto al backend.
+El plan `0.5c-512mb` es de pago y mantiene el servicio activo; confirmar el costo
+vigente en Render antes de aprobar el Blueprint. No cambiarlo a `free` para una
+web de producción que deba responder sin espera.
+
+Completar en el panel de Render los secretos solicitados:
+
+- `ANUNCIOSYA_DATABASE_URL`: URL PostgreSQL de Supabase con SSL obligatorio.
+- `ANUNCIOSYA_PAYMENT_REVIEWER_IDS`: lista JSON de UUID de cuentas revisoras,
+  por ejemplo `["UUID_DE_LA_CUENTA"]`. Puede dejarse `[]` hasta registrar la
+  cuenta revisora; después de crearla, actualizar esta variable y desplegar de
+  nuevo.
+- Si se habilita Google, agregar `ANUNCIOSYA_GOOGLE_CLIENT_ID`,
+  `ANUNCIOSYA_GOOGLE_CLIENT_SECRET` y `ANUNCIOSYA_GOOGLE_REDIRECT_URI`.
+  El callback debe ser `https://TU_DOMINIO/api/v1/auth/google/callback`, bajo
+  el mismo dominio público de Pages. Configurar la misma URI en Google.
+
+El contenedor de backend ejecuta Alembic y carga los catálogos de ubicación al
+iniciar. Antes de usar una base con información existente, sacar y verificar un
+respaldo; las migraciones son cambios persistentes.
+
+### Supabase PostgreSQL
+
+Crear un proyecto PostgreSQL separado para producción y seleccionar una región
+compatible con la del backend. Copiar desde **Connect** la URL indicada para el
+tipo de red de Render. Preferir conexión directa para el backend persistente; si
+no hay conectividad de red compatible, utilizar **Session pooler**. No poner
+credenciales ni claves de Supabase en el frontend o en el repositorio.
+
+AnunciosYa conecta directamente con PostgreSQL a través de SQLAlchemy y Alembic;
+no usa Supabase Auth, el cliente Supabase ni su Data API. Los planes gratuitos
+pueden pausarse por inactividad y no ofrecen backups automáticos descargables.
+Para datos de producción, usar un plan con backups, revisar los límites de
+almacenamiento y practicar una restauración. Mantener además copias externas
+periódicas.
+
+Los comprobantes JPEG normalizados se guardan hoy como `BYTEA` en PostgreSQL
+(máximo 1 MB por imagen) y solo se entregan mediante rutas privadas autorizadas.
+No se requiere Storage para el primer despliegue. Si el volumen crece, migrar
+a un bucket **privado** y conservar la autorización del backend; nunca usar un
+bucket público para comprobantes.
+
+### Publicación y comprobaciones
+
+1. Revisar `git status` y confirmar que no se suban archivos `.env`, URLs de base
+   de datos ni credenciales. Conectar el repositorio a Cloudflare y Render.
+2. Crear Supabase, registrar su URL como secreto en Render y aprobar el Blueprint.
+3. Copiar el dominio HTTPS asignado a Render a `ANUNCIOSYA_API_ORIGIN` en Pages.
+4. Probar `https://TU_DOMINIO/api/v1/health`, registro, inicio/cierre de sesión,
+   CSRF, creación/edición/eliminación de borradores, comprobante privado, acceso
+   revisor, búsqueda pública y exclusión de avisos privados.
+5. Verificar el callback de Google si se activa, y repetir pruebas en un
+   navegador móvil. Configurar el dominio personalizado en Pages cuando se
+   disponga de uno; no es requisito para probar el dominio `pages.dev`.
+
+La revisión de pagos incluida en el MVP **no procesa cobros reales**: utiliza un
+QR ficticio y una decisión manual de un revisor. Antes de cobrar comercialmente
+hay que elegir e integrar un proveedor de pagos, verificar pagos de manera
+confiable y probar sus webhooks. Tampoco hay envío de correo configurado en el
+backend; añadir un proveedor de correo solo será necesario si se incorporan
+verificación de correo, recuperación de contraseña o notificaciones.
 
 ## Actualizar un despliegue existente de Vercel y Render
 

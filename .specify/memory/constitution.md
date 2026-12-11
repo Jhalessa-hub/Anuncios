@@ -1,9 +1,8 @@
 <!--
 Sync Impact Report
-Version change: template → 1.0.0 (initial project constitution)
-Modified principles: none (initial adoption)
-Added sections: Core Principles, Product and Release Boundaries, Technology and Architecture,
-  Development Workflow, Governance
+Version change: 1.0.0 → 1.0.1 (clarify historical release boundaries and the current MVP reference)
+Modified principles: none
+Added sections: none
 Removed sections: none
 Follow-up TODOs: Confirm the original ratification date.
 -->
@@ -46,14 +45,14 @@ The product serves regional labor, commercial, and services advertisements throu
 experiences: authenticated advertisers manage their own advertisements, and common users browse
 public advertisements without mandatory registration.
 
-Release 1 covers iterations 1 and 2 and stories HU-01, HU-02, HU-03, and HU-06. New advertisements
-MUST be created as drafts and MUST NOT become publicly searchable merely by being created.
-Search and browsing MUST use public demonstration advertisements until publication behavior is
-specified and authorized.
-
-Payments, moderation workflows, and automatic advertisement expiration are explicitly out of
-scope for Release 1. They MUST NOT be implemented as implied or incidental behavior; later scope
+The initial Release 1 scope covered iterations 1 and 2 and stories HU-01, HU-02, HU-03, and HU-06.
+Payments, moderation, and automatic expiration were outside that initial scope. Any later scope
 requires an approved specification and plan.
+
+The [MVP specification](../../docs/mvp/spec.md) is the current reference for
+the consolidated delivery. New advertisements MUST be created as drafts and MUST NOT become
+publicly searchable merely by being created. Publication, review permissions, and expiration
+follow the current specification; historical release artifacts do not extend that scope.
 
 ## Technology and Architecture
 
@@ -90,4 +89,4 @@ explicitly documented with its rationale, scope, risk, and approval before imple
 Unresolved conflicts MUST be settled in favor of security, data ownership, and the stated release
 boundaries.
 
-**Version**: 1.0.0 | **Ratified**: TODO(RATIFICATION_DATE): confirm original adoption date | **Last Amended**: 2026-11-17
+**Version**: 1.0.1 | **Ratified**: TODO(RATIFICATION_DATE): confirm original adoption date | **Last Amended**: 2026-12-11
