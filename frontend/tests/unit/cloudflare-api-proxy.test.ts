@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import worker from "../../worker";
 
-describe("proxy de la API en Cloudflare Pages", () => {
+describe("proxy de la API en Cloudflare Workers", () => {
   it("reenvía método, ruta, consulta, cuerpo y cookies al origen HTTPS configurado", async () => {
     const fetchMock = vi.fn(async (request: Request) => {
       expect(request.url).toBe(
