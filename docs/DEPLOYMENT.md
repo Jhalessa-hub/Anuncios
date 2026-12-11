@@ -40,9 +40,10 @@ ejecución, no una variable de build. Sin esa variable, el proxy devuelve `503`.
 Crear un Blueprint desde `render-api.yaml` (en el panel de Render, especificar
 ese archivo como ruta del Blueprint). Este recurso usa `backend/Dockerfile`, no
 el `Dockerfile` de la raíz, que compila y sirve el frontend junto al backend.
-El plan `0.5c-512mb` es de pago y mantiene el servicio activo; confirmar el costo
-vigente en Render antes de aprobar el Blueprint. No cambiarlo a `free` para una
-web de producción que deba responder sin espera.
+Está configurado con el plan gratuito de Render para evitar cargos. El servicio
+se suspende tras un periodo sin tráfico y la primera petición posterior puede
+tardar cerca de un minuto; sirve para pruebas, pero no para una web que necesite
+estar disponible inmediatamente.
 
 Completar en el panel de Render los secretos solicitados:
 
