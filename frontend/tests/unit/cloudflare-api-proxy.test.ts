@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { onRequest } from "../../functions/api/[[path]]";
+import worker from "../../worker";
 
 describe("proxy de la API en Cloudflare Pages", () => {
   it("reenvía método, ruta, consulta, cuerpo y cookies al origen HTTPS configurado", async () => {
@@ -17,8 +17,8 @@ describe("proxy de la API en Cloudflare Pages", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const response = await onRequest({
-      request: new Request(
+    const response = await worker.fetch(
+      new Request(
         "https://anunciosya.pages.dev/api/v1/advertiser/ads?page=2",
         {
           method: "POST",
@@ -30,8 +30,11 @@ describe("proxy de la API en Cloudflare Pages", () => {
           body: '{"title":"Aviso"}',
         },
       ),
-      env: { ANUNCIOSYA_API_ORIGIN: "https://anunciosya-api.onrender.com" },
-    });
+      {
+        ASSETS: { fetch: vi.fn() },
+        ANUNCIOSYA_API_ORIGIN: "https://anunciosya-api.onrender.com",
+      },
+    );
 
     expect(response.status).toBe(201);
     expect(await response.text()).toBe("ok");
@@ -44,9 +47,9 @@ describe("proxy de la API en Cloudflare Pages", () => {
     const request = new Request("https://anunciosya.pages.dev/api/v1/health");
 
     for (const origin of [undefined, "http://localhost:8000", "https://host/api"]) {
-      const response = await onRequest({
-        request,
-        env: { ANUNCIOSYA_API_ORIGIN: origin },
+      const response = await worker.fetch(request, {
+        ASSETS: { fetch: vi.fn() },
+        ANUNCIOSYA_API_ORIGIN: origin,
       });
       expect(response.status).toBe(503);
     }
@@ -68,17 +71,38 @@ describe("proxy de la API en Cloudflare Pages", () => {
       ),
     );
 
-    const response = await onRequest({
-      request: new Request(
+    const response = await worker.fetch(
+      new Request(
         "https://anunciosya.pages.dev/api/v1/auth/google/callback?code=oauth",
       ),
-      env: { ANUNCIOSYA_API_ORIGIN: "https://anunciosya-api.onrender.com" },
-    });
+      {
+        ASSETS: { fetch: vi.fn() },
+        ANUNCIOSYA_API_ORIGIN: "https://anunciosya-api.onrender.com",
+      },
+    );
 
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(
       "https://anunciosya.pages.dev/anunciante/panel",
     );
     expect(response.headers.get("set-cookie")).toContain("HttpOnly");
+  });
+
+  it("sirve archivos y rutas SPA desde el binding de assets", async () => {
+    const request = new Request("https://anuncios.workers.dev/anunciante/panel");
+    const assetResponse = new Response("<!doctype html>", {
+      headers: { "content-type": "text/html" },
+    });
+    const assetsFetch = vi.fn(async () => assetResponse);
+    const apiFetch = vi.fn();
+    vi.stubGlobal("fetch", apiFetch);
+
+    const response = await worker.fetch(request, {
+      ASSETS: { fetch: assetsFetch },
+    });
+
+    expect(response).toBe(assetResponse);
+    expect(assetsFetch).toHaveBeenCalledWith(request);
+    expect(apiFetch).not.toHaveBeenCalled();
   });
 });

@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "test:e2e:prepare": "powershell -NoProfile -ExecutionPolicy Bypass -File ../backend/scripts/reset-e2e-database.ps1",
     "test:e2e": "npm run test:e2e:prepare && playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "deploy:cloudflare": "wrangler deploy",
+    "dev:cloudflare": "wrangler dev"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -32,6 +34,7 @@
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "^6.2.7",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wrangler": "^4.173.1"
   }
 }

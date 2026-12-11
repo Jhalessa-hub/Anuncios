@@ -1,34 +1,28 @@
-interface PagesFunctionContext {
-  request: Request;
-  env: {
-    ANUNCIOSYA_API_ORIGIN?: string;
-  };
+export interface ApiProxyEnvironment {
+  ANUNCIOSYA_API_ORIGIN?: string;
 }
 
-/**
- * Forward the API through the Pages origin so session and CSRF cookies remain
- * first-party, including the Google OAuth callback under /api/v1.
- */
-export async function onRequest({
-  request,
-  env,
-}: PagesFunctionContext): Promise<Response> {
+function unavailableApiResponse(): Response {
+  return Response.json(
+    { error: { code: "api_unavailable", message: "La API no está configurada." } },
+    { status: 503 },
+  );
+}
+
+export async function proxyApiRequest(
+  request: Request,
+  env: ApiProxyEnvironment,
+): Promise<Response> {
   const configuredOrigin = env.ANUNCIOSYA_API_ORIGIN;
   if (!configuredOrigin) {
-    return Response.json(
-      { error: { code: "api_unavailable", message: "La API no está configurada." } },
-      { status: 503 },
-    );
+    return unavailableApiResponse();
   }
 
   let apiOrigin: URL;
   try {
     apiOrigin = new URL(configuredOrigin);
   } catch {
-    return Response.json(
-      { error: { code: "api_unavailable", message: "La API no está configurada." } },
-      { status: 503 },
-    );
+    return unavailableApiResponse();
   }
 
   if (
@@ -39,10 +33,7 @@ export async function onRequest({
     apiOrigin.search ||
     apiOrigin.hash
   ) {
-    return Response.json(
-      { error: { code: "api_unavailable", message: "La API no está configurada." } },
-      { status: 503 },
-    );
+    return unavailableApiResponse();
   }
 
   const incomingUrl = new URL(request.url);

@@ -4,34 +4,36 @@ El repositorio admite el despliegue existente con React en Vercel y FastAPI en
 Render, o un servicio único en Render mediante `render.yaml`. Ambos usan
 PostgreSQL en Supabase.
 
-## Arquitectura recomendada: Cloudflare Pages, Render y Supabase
+## Arquitectura: Cloudflare Workers, Render y Supabase
 
-Para publicar el frontend en Cloudflare y conservar las cookies de sesión y CSRF
-de primera parte, Pages debe reenviar `/api/*` al backend. La Function
-`frontend/functions/api/[[path]].ts` hace ese proxy y preserva los métodos,
-cuerpos, encabezados, cookies y redirecciones OAuth. El navegador sigue usando
-`/api/v1`; no se configura una URL de API pública en el frontend ni se necesitan
-reglas CORS para las llamadas del navegador.
+El Worker `anuncios` sirve el build estático de Vite y reenvía `/api/*` a Render.
+El navegador conserva el mismo origen para la web y la API; así las cookies de
+sesión, CSRF y las redirecciones de Google OAuth siguen funcionando sin exponer
+una URL de API distinta al cliente.
 
 ```text
-Navegador → Cloudflare Pages (/ y /api/*)
-                         └─ /api/* → Render (FastAPI) → Supabase (PostgreSQL)
+Navegador → Cloudflare Worker `anuncios` (SPA y /api/*)
+                                     └─ Render (FastAPI) → Supabase (PostgreSQL)
 ```
 
-### Cloudflare Pages
+### Cloudflare Workers
 
-Al crear el proyecto Pages desde el repositorio, configurar:
+La configuración del Worker está en `frontend/wrangler.jsonc`; el handler de
+`frontend/worker/index.ts` usa los assets compilados de Vite y pasa las rutas API
+al proxy común `frontend/src/lib/cloudflare-api-proxy.ts`. Configurar el Worker
+`anuncios` conectado a `Jhalessa-hub/Anuncios` con la rama de producción
+`actualizacion-mvp` y estos valores de **Settings → Build**:
 
 - **Root directory:** `frontend`
 - **Build command:** `npm run build`
-- **Build output directory:** `dist`
-- **Variable de entorno de Functions:** `ANUNCIOSYA_API_ORIGIN`, con el origen
-  HTTPS del servicio API de Render, sin ruta; por ejemplo,
-  `https://anunciosya-api.onrender.com`.
+- **Deploy command:** `npx wrangler deploy`
 
-La aplicación ya usa `/api/v1` en builds de producción. No establecer
-`VITE_API_BASE_URL` a un host distinto. La Function devuelve `503` si falta el
-origen o no es una URL HTTPS válida.
+La aplicación ya usa `/api/v1` en producción. No establecer
+`VITE_API_BASE_URL` a otro host. Después de crear el backend en Render, añadir
+`ANUNCIOSYA_API_ORIGIN` en **Settings → Variables and Secrets** del Worker con
+su origen HTTPS, sin ruta (por ejemplo `https://anunciosya-api.onrender.com`).
+No es una clave secreta; la configuración debe ser una variable de entorno de
+ejecución, no una variable de build. Sin esa variable, el proxy devuelve `503`.
 
 ### Render: servicio API
 
@@ -52,7 +54,7 @@ Completar en el panel de Render los secretos solicitados:
 - Si se habilita Google, agregar `ANUNCIOSYA_GOOGLE_CLIENT_ID`,
   `ANUNCIOSYA_GOOGLE_CLIENT_SECRET` y `ANUNCIOSYA_GOOGLE_REDIRECT_URI`.
   El callback debe ser `https://TU_DOMINIO/api/v1/auth/google/callback`, bajo
-  el mismo dominio público de Pages. Configurar la misma URI en Google.
+  el mismo dominio público del Worker. Configurar la misma URI en Google.
 
 El contenedor de backend ejecuta Alembic y carga los catálogos de ubicación al
 iniciar. Antes de usar una base con información existente, sacar y verificar un
@@ -84,13 +86,13 @@ bucket público para comprobantes.
 1. Revisar `git status` y confirmar que no se suban archivos `.env`, URLs de base
    de datos ni credenciales. Conectar el repositorio a Cloudflare y Render.
 2. Crear Supabase, registrar su URL como secreto en Render y aprobar el Blueprint.
-3. Copiar el dominio HTTPS asignado a Render a `ANUNCIOSYA_API_ORIGIN` en Pages.
-4. Probar `https://TU_DOMINIO/api/v1/health`, registro, inicio/cierre de sesión,
+3. Copiar el dominio HTTPS asignado a Render a `ANUNCIOSYA_API_ORIGIN` en el Worker.
+4. Probar `https://TU_WORKER.workers.dev/api/v1/health`, registro, inicio/cierre de sesión,
    CSRF, creación/edición/eliminación de borradores, comprobante privado, acceso
    revisor, búsqueda pública y exclusión de avisos privados.
 5. Verificar el callback de Google si se activa, y repetir pruebas en un
-   navegador móvil. Configurar el dominio personalizado en Pages cuando se
-   disponga de uno; no es requisito para probar el dominio `pages.dev`.
+   navegador móvil. Configurar un dominio personalizado en el Worker cuando se
+   disponga de uno; no es requisito para probar el dominio `workers.dev`.
 
 La revisión de pagos incluida en el MVP **no procesa cobros reales**: utiliza un
 QR ficticio y una decisión manual de un revisor. Antes de cobrar comercialmente
