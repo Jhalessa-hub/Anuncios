@@ -7,6 +7,9 @@
   "observability": {
     "enabled": true
   },
+  "vars": {
+    "ANUNCIOSYA_API_ORIGIN": "https://anunciosya-api.onrender.com"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

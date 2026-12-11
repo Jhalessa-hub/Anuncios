@@ -31,9 +31,9 @@ al proxy común `frontend/src/lib/cloudflare-api-proxy.ts`. Configurar el Worker
 La aplicación ya usa `/api/v1` en producción. No establecer
 `VITE_API_BASE_URL` a otro host. Después de crear el backend en Render, añadir
 `ANUNCIOSYA_API_ORIGIN` en **Settings → Variables and Secrets** del Worker con
-su origen HTTPS, sin ruta (por ejemplo `https://anunciosya-api.onrender.com`).
-No es una clave secreta; la configuración debe ser una variable de entorno de
-ejecución, no una variable de build. Sin esa variable, el proxy devuelve `503`.
+su origen HTTPS, sin ruta (actualmente `https://anunciosya-api.onrender.com`).
+Esta URL pública se configura en `frontend/wrangler.jsonc`; no es una clave
+secreta. Si cambia el dominio de Render, actualizarla y desplegar de nuevo.
 
 ### Render: servicio API
 
@@ -57,9 +57,11 @@ Completar en el panel de Render los secretos solicitados:
   El callback debe ser `https://TU_DOMINIO/api/v1/auth/google/callback`, bajo
   el mismo dominio público del Worker. Configurar la misma URI en Google.
 
-El contenedor de backend ejecuta Alembic y carga los catálogos de ubicación al
-iniciar. Antes de usar una base con información existente, sacar y verificar un
-respaldo; las migraciones son cambios persistentes.
+El contenedor ejecuta Alembic y carga los catálogos de ubicación al iniciar.
+En el Blueprint de demostración, `ANUNCIOSYA_SEED_DEMO_ADS=true` también carga
+anuncios ficticios marcados como demo; cambia la variable a `false` para dejar
+de sincronizarlos. Antes de usar una base con información existente, sacar y
+verificar un respaldo; las migraciones son cambios persistentes.
 
 ### Supabase PostgreSQL
 

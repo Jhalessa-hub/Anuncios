@@ -19,6 +19,8 @@ services:
         value: "168"
       - key: ANUNCIOSYA_CORS_ORIGINS
         value: "[]"
+      - key: ANUNCIOSYA_SEED_DEMO_ADS
+        value: "true"
       - key: ANUNCIOSYA_DATABASE_URL
         sync: false
       - key: ANUNCIOSYA_PAYMENT_REVIEWER_IDS

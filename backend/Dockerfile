@@ -15,4 +15,4 @@ COPY app/ app/
 COPY migrations/ migrations/
 COPY seed/ seed/
 
-CMD ["sh", "-c", "alembic upgrade head && python -m seed.seed_locations && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "alembic upgrade head && python -m seed.seed_locations && if [ \"${ANUNCIOSYA_SEED_DEMO_ADS:-false}\" = \"true\" ]; then python -m seed.seed_demo; fi && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
